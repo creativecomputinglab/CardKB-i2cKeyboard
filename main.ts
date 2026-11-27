@@ -1,70 +1,44 @@
 /**
-This is a MakeCode extension for the Grove Keyboard CardKB" of M5Stack.
-Further information can be found here: https://docs.m5stack.com/en/unit/cardkb
+ * CardKB (M5Stack) I2C-Tastatur - kompatibel mit Calliope mini V2 und V3
+ * I2C-Adresse: 0x5F, Betriebsspannung: 3.3 V
  */
-
-
-//% color="#AA278D" weight=200 //% icon="\uf11c"
+//% weight=100 color=#0fbc11 icon="\uf11c" block="CardKB"
 namespace CardKB {
-    let i2cDevice = 95;
-
-    //% block="read charcode" blockId=readCharcode
-    export function readCharcode() {
-        let charcode: number = 0;
-        charcode = pins.i2cReadNumber(i2cDevice, NumberFormat.Int8LE, true)
-        return charcode
+    const CARDKB_ADDR = 0x5F
+ 
+    /**
+     * Liest ein Byte von der Tastatur (0 = keine Taste gedrückt).
+     * Das Byte wird vorzeichenbehaftet gelesen, damit Pfeiltasten
+     * wie bisher negative Werte liefern (-73 Rechts, -74 Unten,
+     * -75 Oben, -76 Links).
+     */
+    function readRaw(): number {
+        let buf = pins.i2cReadBuffer(CARDKB_ADDR, 1, false)
+        if (!buf || buf.length < 1) return 0
+        return buf.getNumber(NumberFormat.Int8LE, 0)
     }
-
-    //% block="read string" blockId=readString
-    export function readString() {
-        let charcode: number = 0;
-        charcode = pins.i2cReadNumber(i2cDevice, NumberFormat.Int8LE, true)
-        if (charcode < 0) {
-            return assignSpecialCharacter(charcode)
-        } else {
-            return String.fromCharCode(charcode)
-        }
+ 
+    /**
+     * Liest den Zeichencode der gedrückten Taste. 0, wenn keine Taste gedrückt ist.
+     */
+    //% block="CardKB lese Zeichencode"
+    //% blockId=cardkb_readcharcode
+    export function readCharcode(): number {
+        return readRaw()
     }
-
-    function assignSpecialCharacter(negativeCharcode: number) {
-        let specialCharacters: string[] = ['esc', '!', '@', '#', '$', '%', '^', '&', '*', '(', ')', 'del', 'tab', '{', '}', '[', ']', '/', '\\', '|', '~', "'", '"', '', '', 'shift', ';', ':', '`', '+', '-', '_', '=', '?', '', 'enter', 'sym', '', '', '', '', '', '', '', '', '<', '>', ' '];
-        return specialCharacters[128 + negativeCharcode]
-    }
-}
-
-/**
- * Functions are mapped to blocks using various macros
- * in comments starting with %. The most important macro
- * is "block", and it specifies that a block should be
- * generated for an **exported** function.
-
-
-enum characterFormat {
-    //% block=ASCII
-    ascii,
-    //% block=Charcode
-    charcode
-}
-
-//% color="#AA278D" weight=200 //% icon="\uf11c"
-namespace CardKB {
-    let i2cDevice = 95;
-
-    //% block
-    export function readLetter(format: characterFormat) {
-        let message = 0;
-        message = pins.i2cReadNumber(i2cDevice, NumberFormat.Int8LE, false)
-        if (message != 0) {
-            if (format == characterFormat.ascii) {
-                return String.fromCharCode(message)
-            } else if (characterFormat.charcode) {
-                return message.toString()
-            }
+ 
+    /**
+     * Liest die gedrückte Taste als Text. Leerer Text, wenn keine
+     * Taste gedrückt ist oder eine Sondertaste (Pfeile usw.) kommt.
+     */
+    //% block="CardKB lese Text"
+    //% blockId=cardkb_readstring
+    export function readString(): string {
+        let c = readRaw()
+        if (c > 0) {
+            return String.fromCharCode(c)
         }
         return ""
     }
-
 }
-
-
- */
+ 
